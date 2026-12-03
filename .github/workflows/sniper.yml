@@ -1,0 +1,58 @@
+name: Price-Error & Hidden Clearance Sniper
+
+on:
+  schedule:
+    # Runs automatically every 15 minutes (UTC)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in --dry-run mode (prints matches without alerting or updating seen_deals.json)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-sniper
+  cancel-in-progress: false
+
+jobs:
+  snipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Price-Error & Clearance Sniper
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python sniper.py --dry-run --verbose
+          else
+            python sniper.py
+          fi
+
+      - name: Commit updated seen_deals.json
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if ! git diff --quiet seen_deals.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add seen_deals.json
+            git commit -m "chore: update seen_deals.json [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push
+          else
+            echo "No new deals alerted; skipping commit."
+          fi

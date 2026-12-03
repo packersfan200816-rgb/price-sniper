@@ -1,0 +1,96 @@
+{
+  "user_agent": "PriceClearanceSniper/1.0 (+https://github.com/price-sniper; RSS deal monitor)",
+  "request_timeout_seconds": 15,
+  "max_seen_deals": 500,
+  "min_discount_percent": 70,
+  "feeds": [
+    {
+      "name": "Slickdeals Frontpage",
+      "url": "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1",
+      "enabled": true
+    },
+    {
+      "name": "Slickdeals Popular Deals",
+      "url": "https://slickdeals.net/newsearch.php?mode=popdeals&searcharea=deals&searchin=first&rss=1",
+      "enabled": true
+    },
+    {
+      "name": "Slickdeals Hot Deals",
+      "url": "https://slickdeals.net/newsearch.php?searchin=first&forumchoice%5B%5D=9&rss=1",
+      "enabled": true
+    },
+    {
+      "name": "Slickdeals Freebies",
+      "url": "https://slickdeals.net/newsearch.php?searchin=first&forumchoice%5B%5D=4&rss=1",
+      "enabled": true
+    },
+    {
+      "name": "DealNews",
+      "url": "https://www.dealnews.com/?rss=1",
+      "enabled": true
+    },
+    {
+      "name": "Ben's Bargains",
+      "url": "https://www.bensbargains.com/rss/",
+      "enabled": true
+    },
+    {
+      "name": "Reddit r/deals",
+      "url": "https://www.reddit.com/r/deals/new/.rss",
+      "enabled": false,
+      "note": "Reddit shut down public unauthenticated .rss endpoints on Nov 13, 2026 (404/429). Replace with a Reddit RSS bridge or Google Alerts RSS URL and set enabled: true."
+    },
+    {
+      "name": "Reddit r/buildapcsales",
+      "url": "https://www.reddit.com/r/buildapcsales/new/.rss",
+      "enabled": false,
+      "note": "Reddit shut down public unauthenticated .rss endpoints on Nov 13, 2026 (404/429). Replace with a Reddit RSS bridge or Google Alerts RSS URL and set enabled: true."
+    },
+    {
+      "name": "Reddit r/Freebies",
+      "url": "https://www.reddit.com/r/Freebies/new/.rss",
+      "enabled": false,
+      "note": "Reddit shut down public unauthenticated .rss endpoints on Nov 13, 2026 (404/429). Replace with a Reddit RSS bridge or Google Alerts RSS URL and set enabled: true."
+    }
+  ],
+  "excluded_terms": [
+    "used",
+    "refurbished",
+    "refurb",
+    "renewed",
+    "open box",
+    "open-box",
+    "pre-owned",
+    "preowned",
+    "scratch and dent",
+    "scratch & dent",
+    "reconditioned",
+    "b-stock"
+  ],
+  "urgent_keywords": [
+    "price error",
+    "glitch",
+    "pricing error",
+    "hidden clearance",
+    "penny",
+    "free",
+    "$0.00",
+    "100% off",
+    "YMMV"
+  ],
+  "watchlist_keywords": [
+    "DeWalt",
+    "Milwaukee",
+    "3D printer",
+    "filament",
+    "LEGO"
+  ],
+  "ntfy": {
+    "server": "https://ntfy.sh",
+    "max_title_length": 140,
+    "urgent_priority": "urgent",
+    "default_priority": "default",
+    "urgent_tags": "rotating_light,moneybag",
+    "default_tags": "label,shopping_cart"
+  }
+}
