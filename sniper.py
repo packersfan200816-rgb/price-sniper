@@ -73,34 +73,81 @@ _DISCOUNT_AFTER_RE = re.compile(
 )
 
 # Phrases containing the word "free" that describe shipping, pickup, accounts,
-# or hyphenated attributes rather than an actual freebie/free item.
+# trials, or product attributes rather than an actual freebie/free item.
+_SHIPPING_MODIFIER = (
+    r"(?:standard|economy|basic|regular|ground|home|in\s*-?\s*home|local|select|"
+    r"store|in\s*-?\s*store|curbside|contactless|fast|priority|express|expedited|"
+    r"overnight|rush|prime|warehouse|online|same\s*-?\s*day|next\s*-?\s*day|"
+    r"one\s*-?\s*day|1\s*-?\s*day|2\s*-?\s*day|two\s*-?\s*day|3\s*-?\s*day|"
+    r"three\s*-?\s*day|super\s+saver|value|flat\s*-?\s*rate|white\s*-?\s*glove|"
+    r"threshold|scheduled|doorstep|direct|retail|no\s*-?\s*rush|us|u\.s\.|"
+    r"domestic|international|worldwide|nationwide)"
+)
+
+_FULFILLMENT_TERM = (
+    r"(?:shipping|ship(?:ping|ment|s)?|s\s*[&/]\s*h|delivery|deliver(?:y|ies|ed)?|"
+    r"pick\s*-?\s*up|pickup|p/u|curbside|returns?|exchanges?|"
+    r"ship\s*-?\s*to\s*-?\s*store|to\s+store|postage|freight|handling)"
+)
+
 _NON_FREEBIE_PATTERNS = (
+    # Forward fulfillment: "Free Shipping", "Free store pick up", "Free same day pickup", "Free 2-day home delivery"
     re.compile(
-        r"\b(?:standard\s+|2-day\s+|expedited\s+|express\s+|ground\s+|prime\s+|"
-        r"store\s+|in-store\s+|curbside\s+|select\s+store\s+|home\s+)?"
-        r"(?:shipping|s&h|s/h|s\s*&\s*h|delivery|pickup|pick-up|returns?|ship\s+to\s+store)"
-        r"[^.!?;\n]{0,35}\b(?:is|are)\s+free\b",
+        rf"\bfree\s+(?:{_SHIPPING_MODIFIER}\s+){{0,3}}{_FULFILLMENT_TERM}\b"
+        r"(?:\s+(?:w/|with|on|for|over)\s+(?:orders?\s+(?:of\s+|over\s+)?)?"
+        r"(?:amazon\s+prime|prime|walmart\+?|target\s+circle|\$\d+(?:\.\d+)?\+?|\d+\+))?",
         re.IGNORECASE,
     ),
-    re.compile(r"\bships?\s+free\b", re.IGNORECASE),
+    # Reverse fulfillment: "Shipping is free", "Shipping adds $8 or is free", "Store pick up is free"
     re.compile(
-        r"\bfree\s+(?:\d+\s*-?\s*(?:day|week|month|year)s?\s+trial|"
-        r"(?:standard\s+|2-day\s+|expedited\s+|express\s+|ground\s+|prime\s+|"
-        r"store\s+|in-store\s+|curbside\s+|same-day\s+|next-day\s+|home\s+|warehouse\s+|"
-        r"local\s+|select\s+|fast\s+|economy\s+|contactless\s+)?"
-        r"(?:shipping|s&h|s/h|s\s*&\s*h|delivery|pickup|pick-up|curbside|returns?|"
-        r"ship\s+to\s+store|ship-to-store|to\s+store|to\s+join|to\s+sign\s*-?\s*up|"
-        r"to\s+register|account|membership|rewards?\s+(?:account|membership|program)|"
-        r"trial|w/\s*(?:prime|walmart\+?|target\s+circle|club|membership)|"
-        r"with\s+(?:prime|walmart\+?|target\s+circle|membership)|"
-        r"for\s+(?:prime|walmart\+?|members|rewards?\s+members)|"
-        r"on\s+orders?))\b",
+        rf"\b(?:{_SHIPPING_MODIFIER}\s+)?{_FULFILLMENT_TERM}"
+        r"[^.!?;,\n]{0,45}\b(?:is|are|be|becomes?|qualif(?:y|ies)\s+for)\s+free\b",
         re.IGNORECASE,
     ),
+    # Verb fulfillment: "ships free", "ship free", "delivers free", "ships for free"
+    re.compile(r"\b(?:ships?|delivers?)\s+(?:for\s+)?free\b", re.IGNORECASE),
+    # Truncated RSS shipping snippets: "or free ship...", "Free store p...", or bare trailing "Free..."
+    re.compile(
+        r"\bfree\s+(?:ship\w*|deliv\w*|pick\s*-?\s*u\w*|curbs\w*|ret\w*|exch\w*|"
+        r"s\s*[&/]\s*h?|store\b[^.!?;\n]{0,20}|in\s*-?\s*store\b[^.!?;\n]{0,20}|"
+        r"same\s*-?\s*day\b[^.!?;\n]{0,20}|next\s*-?\s*day\b[^.!?;\n]{0,20}|"
+        r"2\s*-?\s*day\b[^.!?;\n]{0,20}|two\s*-?\s*day\b[^.!?;\n]{0,20}|"
+        r"standard\b[^.!?;\n]{0,20}|express\b[^.!?;\n]{0,20}|expedited\b[^.!?;\n]{0,20}|"
+        r"ground\b[^.!?;\n]{0,20})\s*(?:\.{2,}|…|$)",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\bfree\s*(?:\.{2,}|…)\s*$", re.IGNORECASE),
+    # Conditional threshold/membership shipping or account/trial boilerplate:
+    # "Free w/ Prime", "Free on $35+", "free to join", "free 6-Month...", "free 30-day trial", "Free for 3 months"
+    re.compile(
+        r"\bfree\s+(?:\d+\s*-?\s*(?:day|week|month|year)s?(?:\s+trial|\s*(?:\.{2,}|…|$))|"
+        r"for\s+\d+\s+(?:days?|weeks?|months?|years?)|"
+        r"trial|to\s+(?:join|sign\s*-?\s*up|register|enroll|apply)|"
+        r"account|membership|rewards?\s+(?:account|membership|program)|"
+        r"quote|estimate|consultation|wi-?fi(?:\s+calling)?|checked\s+bags?|cancellation|"
+        r"(?:w/|with\s+|for\s+|on\s+|over\s+)(?:orders?\s+(?:of\s+|over\s+)?)?"
+        r"(?:amazon\s+prime|prime(?:\s+members?)?|walmart\+?(?:\s+members?)?|"
+        r"target\s+circle|club(?:\s+members?)?|members(?:hip)?|rewards?\s+members?|"
+        r"\$\d+(?:\.\d+)?\+?|\d+\+))\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\b(?:apply|sign\s*-?\s*up|join|register|enroll|cancel)\s+(?:for\s+)?free\b", re.IGNORECASE),
+    # Hyphenated and common space-separated product attributes: "BPA-free", "Hands Free", "Free-Standing"
     re.compile(r"\b\w+-free\b|\bfree-\w+\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:hands|bpa|gluten|sugar|dairy|nut|soy|grain|fat|oil|caffeine|lactose|alcohol|"
+        r"fragrance|scent|odor|smoke|dust|frost|tool|wire|cord|tangle|lead|latex|paraben|"
+        r"sulfate|silicone|phthalate|chemical|dye|allergen|preservative|gmo|cruelty|cage|"
+        r"hormone|antibiotic|tax|duty|interest|fee|toll|ad|hassle|worry|risk|stress|pain|"
+        r"mess|leak|drip|spill|stain|wrinkle|crease|streak|smudge|glare|flicker|fog|rust|"
+        r"jam|clog|snag|static|lint|tear|sting|slip|skid|noise|lag|region|drm|sim|contract|"
+        r"commitment|obligation|maintenance|trouble|error|bug|debt|guilt|care)\s+free\b",
+        re.IGNORECASE,
+    ),
 )
 
 _FREE_KEYWORD_RE = re.compile(r"(?<!-)(?<!\w)free(?:bies?)?(?!\w)(?!-)", re.IGNORECASE)
+_NONZERO_PRICE_RE = re.compile(r"\$(?!0+(?:\.0+)?\b)\d[\d,]*(?:\.\d{1,2})?")
 
 # In description/summary prose, ignore common non-condition verb uses of "used"
 # such as "can be used with", "used for camping", "must be used by".
@@ -332,7 +379,14 @@ class DealFilter:
             return MatchResult(matched=False, excluded_by=excluded_by)
 
         searchable = f"{deal.title}\n{deal.summary}" if deal.summary else deal.title
-        searchable_for_free = scrub_non_freebie_phrases(searchable)
+        scrubbed_title = scrub_non_freebie_phrases(deal.title)
+        # If the title already states a non-zero price (e.g., "$20 + Free S&H"),
+        # only trigger "free" from the scrubbed title so shipping/trial boilerplate
+        # or truncated "Free..." snippets in RSS summaries never cause false alerts.
+        if deal.summary and not _NONZERO_PRICE_RE.search(scrubbed_title):
+            searchable_for_free = f"{scrubbed_title}\n{scrub_non_freebie_phrases(deal.summary)}"
+        else:
+            searchable_for_free = scrubbed_title
         reasons: list[str] = []
         is_urgent = False
 

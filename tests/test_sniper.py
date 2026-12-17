@@ -205,6 +205,34 @@ class TestTriggerPriorityAndFreeNoise(unittest.TestCase):
                 "L.L.Bean Outerwear Sale $30",
                 "Orders of $99 or more ship free. Shipping adds $8 or is free on $75+. Free 7-day trial.",
             ),
+            (
+                "Sonic Racing: CrossWorlds Launch Edition (PS5) $20 + Free S&H",
+                "Free store pick up or shipping.",
+            ),
+            (
+                "2-Piece Lounge Set $12.99 + Free Shipping w/ Prime or on $35+",
+                "Enter coupon code =$12.99.* Free...",
+            ),
+            (
+                "Walgreens Photos - Custom Photo Gift Tags - 10 for $1",
+                "Free same day pickup where available or free ship...",
+            ),
+            (
+                "Select Areas: 12-Oz Dark Chocolate Chunks $2.80",
+                "Don't have Amazon Prime? Students can get a free 6-Month...",
+            ),
+            (
+                "Miko Massage Gun with Hands Free Strap $44.99",
+                "Compact massage gun, free 2 day home delivery.",
+            ),
+            (
+                "No-Price Listing Title",
+                "Free store pick up or shipping. Free same day delivery. Free ship...",
+            ),
+            (
+                "Amazon Music Unlimited 3-Month Trial: Free for 3 months",
+                "New subscribers pay $0 for 3 months, then $10.99/mo.",
+            ),
         ]
         for title, summary in noisy_cases:
             with self.subTest(title=title):
@@ -217,6 +245,27 @@ class TestTriggerPriorityAndFreeNoise(unittest.TestCase):
                 )
                 result = self.deal_filter.evaluate(deal)
                 self.assertFalse(result.matched, f"Unexpected trigger on '{title}': {result.reasons}")
+
+    def test_real_freebies_and_free_bonus_items_still_trigger(self) -> None:
+        valid_freebies = [
+            ("Bunnyhop - free on Epic Store - ends Dec 31st", ""),
+            ("FREE $260 Taco Bell Heated Doormat From Grubhub", ""),
+            ("FREE SAMPLE — Shower Steamer Dust Free Shipping", ""),
+            ("CRAFTSMAN Air Compressor + FREE Select Accessory $99 + Free Shipping", ""),
+            ("Portal 2 on Steam", "Currently free to keep forever on Steam!"),
+        ]
+        for title, summary in valid_freebies:
+            with self.subTest(title=title):
+                deal = sniper.Deal(
+                    deal_id="https://example.com/f",
+                    title=title,
+                    url="https://example.com/f",
+                    source="Slickdeals",
+                    summary=summary,
+                )
+                result = self.deal_filter.evaluate(deal)
+                self.assertTrue(result.matched, f"Expected real freebie '{title}' to match")
+                self.assertEqual(result.priority, "urgent")
 
     def test_watchlist_keywords_match_default_priority(self) -> None:
         deal = sniper.Deal(
